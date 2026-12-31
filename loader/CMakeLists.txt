@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.16)
+project(webvex_loader C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+add_library(webvex_loader STATIC src/webvex_loader.c)
+target_include_directories(webvex_loader PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include")
+target_link_libraries(webvex_loader PUBLIC dl pthread)
+
+# Shared loader library for FFI bindings (Python ctypes, Go, Zig, Node, C#, etc.)
+add_library(webvex_loader_shared SHARED src/webvex_loader.c)
+set_target_properties(webvex_loader_shared PROPERTIES OUTPUT_NAME webvex_loader)
+target_include_directories(webvex_loader_shared PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include")
+target_link_libraries(webvex_loader_shared PUBLIC dl pthread)
+
+find_package(PkgConfig QUIET)
+if(PkgConfig_FOUND)
+    pkg_check_modules(GTK3 QUIET gtk+-3.0 gdk-x11-3.0)
+    if(GTK3_FOUND)
+        add_library(webvex_gtk STATIC src/webvex_gtk.c)
+        target_include_directories(webvex_gtk PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include" ${GTK3_INCLUDE_DIRS})
+        target_link_libraries(webvex_gtk PUBLIC webvex_loader ${GTK3_LIBRARIES})
+        target_compile_options(webvex_gtk PUBLIC ${GTK3_CFLAGS_OTHER})
+    endif()
+endif()

@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libgtk-3-dev dpkg dpkg-dev apt-utils gnupg
+
+      - name: Check version and vendor consistency
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION)"
+          grep -q "^version = \"${VER}\"" Cargo.toml || { echo "Cargo.toml does not match VERSION (${VER})"; exit 1; }
+          grep -q "#define WEBVEX_VERSION_STRING \"${VER}\"" include/webvex.h || { echo "include/webvex.h does not match VERSION (${VER})"; exit 1; }
+          cmp -s include/webvex.h crates/webvex-sys/vendor/webvex.h || { echo "crates/webvex-sys/vendor/webvex.h is out of sync with include/webvex.h"; exit 1; }
+          cmp -s loader/src/webvex_loader.c crates/webvex-sys/vendor/webvex_loader.c || { echo "crates/webvex-sys/vendor/webvex_loader.c is out of sync with loader/src/webvex_loader.c"; exit 1; }
+          echo "VERSION ${VER} and vendored C loader files are consistent."
+
+      - name: Build C loader and run unit tests
+        run: |
+          cmake -S loader -B loader/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build loader/build
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude loader/tests/test_loader.c loader/src/webvex_loader.c -ldl -lpthread -o /tmp/test_loader
+          /tmp/test_loader
+
+      - name: Build Rust workspace and run unit tests
+        run: |
+          cargo build --release
+          cargo test
+
+      - name: Verify zero Chromium/WebKitGTK linkage
+        run: |
+          ! ldd target/release/webvex | grep -qiE "libcef|webkit|gtk"
+
+      - name: Check Debian package and APT repo generation
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION)"
+          WEBVEX_VERSION="${VER}" bash ./packaging/build-deb.sh
+          dpkg-deb --info "dist/webvex_${VER}_amd64.deb"
+          rm -rf /tmp/apt-test
+          GITHUB_REPOSITORY="example/webvex" APT_OUT_DIR="/tmp/apt-test" DEB_FILE="dist/webvex_${VER}_amd64.deb" bash ./scripts/build-apt-repo.sh
+          test -f /tmp/apt-test/dists/stable/main/binary-amd64/Packages.gz
+          test -f /tmp/apt-test/apt.sh
+          test -f /tmp/apt-test/install.sh
+          rm -rf /tmp/apt-test

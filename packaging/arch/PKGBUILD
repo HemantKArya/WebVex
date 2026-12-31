@@ -1,0 +1,19 @@
+# Maintainer: WebVex Maintainers <dev@webvex.local>
+pkgname=webvex-runtime
+pkgver=0.0.2
+pkgrel=1
+pkgdesc="Shared Evergreen Chromium WebView runtime for Linux (WebView2-style)"
+arch=('x86_64')
+url="https://github.com/HemantKArya/WebVex"
+license=('MIT' 'Apache-2.0')
+depends=('nss' 'mesa' 'alsa-lib' 'atk' 'libcups' 'libdrm' 'libxkbcommon' 'gtk3')
+makedepends=('cmake' 'ninja' 'rust' 'cargo')
+
+package() {
+  install -Dm755 "${startdir}/../../target/release/webvex" "${pkgdir}/usr/bin/webvex"
+  install -Dm644 "${startdir}/../../include/webvex.h" "${pkgdir}/usr/include/webvex.h"
+  install -Dm644 "${startdir}/../../include/webvex_gtk.h" "${pkgdir}/usr/include/webvex_gtk.h"
+  install -dm755 "${pkgdir}/opt/webvex/runtime/${pkgver}"
+  cp -a "${XDG_DATA_HOME:-$HOME/.local/share}/webvex/runtime/${pkgver}/." "${pkgdir}/opt/webvex/runtime/${pkgver}/"
+  ln -sfn "/opt/webvex/runtime/${pkgver}" "${pkgdir}/opt/webvex/runtime/current"
+}

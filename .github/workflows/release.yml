@@ -1,0 +1,156 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate manual version bump
+        id: ver
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION)"
+          TAG="v${VER}"
+
+          grep -q "^version = \"${VER}\"" Cargo.toml || {
+            echo "Cargo.toml does not match VERSION (${VER}). Run ./scripts/bump-version.sh ${VER}"
+            exit 1
+          }
+          grep -q "#define WEBVEX_VERSION_STRING \"${VER}\"" include/webvex.h || {
+            echo "include/webvex.h does not match VERSION (${VER}). Run ./scripts/bump-version.sh ${VER}"
+            exit 1
+          }
+
+          git fetch --tags --force
+          if git rev-parse "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists. Bump VERSION manually (e.g. ./scripts/bump-version.sh <new-version>), commit, and push before running Release."
+            exit 1
+          fi
+
+          echo "version=${VER}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libgtk-3-dev libpng-dev zlib1g-dev libx11-dev bzip2 xz-utils zstd dpkg dpkg-dev apt-utils gnupg jq curl
+
+      - name: Download prebuilt CEF minimal Linux64
+        run: |
+          curl -sL https://cef-builds.spotifycdn.com/index.json -o /tmp/cef_index.json
+          # Sort by numeric chromium_version (index.json is ordered by upload time, not version).
+          META="$(jq -r '
+            [.linux64.versions[]
+              | select(.channel == "stable")
+              | select(any(.files[]; .type == "minimal"))]
+            | sort_by(.chromium_version | split(".") | map(tonumber))
+            | last
+            | (.files[] | select(.type == "minimal") | "\(.name) \(.sha1)")
+          ' /tmp/cef_index.json)"
+          read -r FILE SHA1 <<< "${META}"
+          [ -n "${FILE}" ] || { echo "Failed to locate stable minimal CEF Linux64 build"; exit 1; }
+          echo "Selected CEF archive: ${FILE}"
+          ENC="${FILE//+/%2B}"
+          mkdir -p runtime/third_party/cef
+          curl -fL "https://cef-builds.spotifycdn.com/${ENC}" -o "/tmp/${FILE}"
+          echo "${SHA1}  /tmp/${FILE}" | sha1sum -c -
+          tar -xf "/tmp/${FILE}" --strip-components=1 -C runtime/third_party/cef
+          rm -f "/tmp/${FILE}" /tmp/cef_index.json
+
+      - name: Build loader, runtime, and Rust CLI
+        run: |
+          cmake -S loader -B loader/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build loader/build
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude loader/tests/test_loader.c loader/src/webvex_loader.c -ldl -lpthread -o /tmp/test_loader
+          /tmp/test_loader
+          cmake -S runtime -B runtime/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build runtime/build -j "$(nproc)"
+          WEBVEX_DEFAULT_REPO="${{ github.repository }}" cargo build --release
+          cargo test
+
+      - name: Package release bundles and checksums
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          TAG="${{ steps.ver.outputs.tag }}"
+          WEBVEX_VERSION="${VER}" bash ./scripts/install-runtime.sh
+          mkdir -p dist
+          RT_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/webvex/runtime"
+          tar --zstd -cf "dist/webvex-runtime-${TAG}-linux-x86_64.tar.zst" -C "${RT_BASE}" "${VER}"
+          cp -f target/release/webvex "dist/webvex-cli-${TAG}-linux-x86_64"
+          WEBVEX_VERSION="${VER}" WEBVEX_RUNTIME_SRC="${RT_BASE}/${VER}" bash ./packaging/build-deb.sh --with-runtime
+          (cd dist && sha256sum * > SHA256SUMS)
+
+      - name: Create tag and publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: WebVex ${{ steps.ver.outputs.tag }}
+          files: dist/*
+          generate_release_notes: true
+
+      - name: Publish APT repository to GitHub Pages (gh-pages)
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          TAG="${{ steps.ver.outputs.tag }}"
+          PAGES_DIR="/tmp/gh-pages"
+          rm -rf "${PAGES_DIR}"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages:refs/remotes/origin/gh-pages
+            git worktree add "${PAGES_DIR}" origin/gh-pages
+            git -C "${PAGES_DIR}" checkout -B gh-pages
+          else
+            mkdir -p "${PAGES_DIR}"
+            git -C "${PAGES_DIR}" init -b gh-pages
+            git -C "${PAGES_DIR}" remote add origin "$(git remote get-url origin)"
+          fi
+          GITHUB_REPOSITORY="${{ github.repository }}" \
+            APT_OUT_DIR="${PAGES_DIR}" \
+            DEB_FILE="${PWD}/dist/webvex_${VER}_amd64.deb" \
+            bash ./scripts/build-apt-repo.sh
+          git -C "${PAGES_DIR}" config user.name "github-actions[bot]"
+          git -C "${PAGES_DIR}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "${PAGES_DIR}" add -A
+          if ! git -C "${PAGES_DIR}" diff --cached --quiet; then
+            git -C "${PAGES_DIR}" commit -m "Publish APT repository for ${TAG}"
+            if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+              git -C "${PAGES_DIR}" push origin gh-pages
+            else
+              git -C "${PAGES_DIR}" push -u origin gh-pages
+            fi
+          fi
+          if git worktree list | grep -q "${PAGES_DIR}"; then
+            git worktree remove --force "${PAGES_DIR}"
+          fi
+          rm -rf "${PAGES_DIR}"
+
+  publish-crates:
+    needs: build-and-publish
+    runs-on: ubuntu-22.04
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish crates in dependency order
+        run: |
+          if [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "CARGO_REGISTRY_TOKEN not set; skipping crates.io publish."
+            exit 0
+          fi
+          cargo publish -p webvex-sys --locked || true
+          sleep 15
+          cargo publish -p webvex --locked || true
+          sleep 15
+          cargo publish -p tauri-webvex --locked || true
+          sleep 15
+          cargo publish -p webvex-cli --locked || true

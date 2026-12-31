@@ -1,0 +1,10 @@
+[package]
+name = "webvex"
+description = "Safe Rust SDK for the WebVex shared Chromium webview runtime on Linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+webvex-sys = { version = "0.0.2", path = "../webvex-sys" }
+serde = { workspace = true }

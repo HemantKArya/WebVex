@@ -1,0 +1,10 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib/webvex
+includedir=${prefix}/include
+
+Name: webvex
+Description: Shared Chromium webview runtime loader for Linux
+Version: 0.0.2
+Libs: -L${libdir} -Wl,-rpath,${libdir} -lwebvex_loader -ldl -lpthread
+Cflags: -I${includedir}

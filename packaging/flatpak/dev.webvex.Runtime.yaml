@@ -1,0 +1,23 @@
+id: dev.webvex.Runtime
+branch: "0.0"
+runtime: org.freedesktop.Platform
+runtime-version: "23.08"
+sdk: org.freedesktop.Sdk
+build-extension: true
+separate-locales: false
+
+cleanup:
+  - /include
+  - /share/doc
+
+modules:
+  - name: webvex-runtime
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/runtime/0.0.2 /app/bin
+      - cp -a runtime-dist/* /app/runtime/0.0.2/
+      - ln -sfn /app/runtime/0.0.2 /app/runtime/current
+      - install -Dm755 webvex /app/bin/webvex
+    sources:
+      - type: dir
+        path: ../..

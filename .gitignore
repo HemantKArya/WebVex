@@ -1,0 +1,29 @@
+# Third-party prebuilt CEF binary
+runtime/third_party/
+
+# Build and package artifacts
+build/
+**/build/
+target/
+**/target/
+dist/
+*.tar.bz2
+*.tar.gz
+*.tar.xz
+*.deb
+*.rpm
+*.o
+*.a
+*.so
+
+# Python virtual environments and bytecode
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Logs and temporary files
+*.log
+core.*
+debug.log
