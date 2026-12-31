@@ -1,0 +1,23 @@
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Thu, 31 Dec 2026 21:56:24 +0000
+Label: WebVex
+Origin: WebVex
+Suite: stable
+MD5Sum:
+ 94901f3a8236a94bd3edb0fcecc473c3              136 Release
+ 7731c60834a49045c9611a7c4b299fce              707 main/binary-amd64/Packages
+ f8bf10a9365654c1589a57df29c248a6              491 main/binary-amd64/Packages.gz
+SHA1:
+ f7c041e0aae55de8e1acf7532db6d2563132d356              136 Release
+ b73e7978427c87b4dcc5ff63db65df096f007c8b              707 main/binary-amd64/Packages
+ 3a6f0a100d683b98233890ed91b614344fb1aa08              491 main/binary-amd64/Packages.gz
+SHA256:
+ 1cdc0e6e12c0da7a9feea067669b1bc2dfd22fc6a20c97709bfb80134303e02c              136 Release
+ fe82ef0d39582cbf82ce9c63ce8da87029b8ab593bf8d073662f216e6f238a58              707 main/binary-amd64/Packages
+ b6647787cf78db0e8cd4746c3b6c504990430a72872ae673db36a04f22221c72              491 main/binary-amd64/Packages.gz
+SHA512:
+ 80b8712bdda7ce1099a80ba8351c230f5035c9c1c09b41eb29104a459b156171ef21ec4d03f13bd42484dca6d2f1ff39776e1b5d13378343d41aa7ccaff538a2              136 Release
+ 34a57e9e8ea122a59aee71ae0fa683e292e9f57c15672705b0d4c4d41d60c907fc3a40e2aae6986f7c2205dadc8dc949852125fccd50641c49a90d1122da42c4              707 main/binary-amd64/Packages
+ 8340852c1a3589f2ad29e2754fae865b2f2d173338191b27508727a111abe867846f9553cd0fe9210a964089794358fac2d00bcd4d25c6dd9aad7944cf3bff06              491 main/binary-amd64/Packages.gz

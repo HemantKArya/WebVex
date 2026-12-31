@@ -1,0 +1,19 @@
+Package: webvex
+Version: 0.0.3
+Architecture: amd64
+Maintainer: WebVex Maintainers <dev@webvex.local>
+Depends: libc6 (>= 2.35), curl, ca-certificates, tar, zstd
+Conflicts: webvex-cli
+Replaces: webvex-cli
+Provides: webvex-cli
+Filename: pool/main/w/webvex/webvex_0.0.3_amd64.deb
+Size: 223774
+MD5sum: 9a9e5ab963b8bd986f776df417740883
+SHA1: ce7510308cdb3e778e9645e133198bd949fe9511
+SHA256: 3d1bdb0c21080e0b3c57cbd52a8456d54c88d4f9855f6d7ce1180aaa95ca3a60
+Section: devel
+Priority: optional
+Description: Shared Chromium WebView runtime CLI, loader, and C headers for Linux
+ Lightweight shared Chromium runtime loader, CLI manager, pkg-config file,
+ and C/GTK3 headers for Linux desktop and Tauri v2 applications.
+
