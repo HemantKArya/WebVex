@@ -6,6 +6,6 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-webvex = { version = "0.0.2", path = "../webvex" }
+webvex = { version = "0.0.3", path = "../webvex" }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -1,9 +1,9 @@
 Name:           webvex-runtime
-Version:        0.0.2
+Version:        0.0.3
 Release:        1%{?dist}
 Summary:        Shared Evergreen Chromium WebView runtime for Linux
 License:        MIT OR Apache-2.0
-URL:            https://github.com/HemantKArya/WebVex
+URL:            https://github.com/webvex/webvex
 
 Requires:       glibc >= 2.35, nss, mesa-libgbm, alsa-lib, atk, cups-libs, libdrm, libxkbcommon
 

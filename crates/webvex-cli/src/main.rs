@@ -308,7 +308,7 @@ fn resolve_repo() -> std::result::Result<String, String> {
             return Ok(trimmed.to_string());
         }
     }
-    Err("No upstream repository configured. Set WEBVEX_REPO=<owner/repo> or pass --from <dir>.".into())
+    Ok("HemantKArya/WebVex".to_string())
 }
 
 fn download_and_install_remote(tag_override: Option<String>) -> i32 {
@@ -645,7 +645,7 @@ fn main() {
                 );
                 0
             } else {
-                println!("webvex 0.0.2 (runtime not installed)");
+                println!("webvex 0.0.3 (runtime not installed)");
                 1
             }
         }

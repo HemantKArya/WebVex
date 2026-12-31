@@ -43,6 +43,9 @@ void WvApp::OnBeforeCommandLineProcessing(
     if (no_sandbox) {
         command_line->AppendSwitch("no-sandbox");
         command_line->AppendSwitch("disable-gpu-sandbox");
+        // Without the sandbox the zygote adds nothing, and zygote-forked children abort with
+        // "stack smashing detected" during teardown (stack-guard change on fork). Exec helpers instead.
+        command_line->AppendSwitch("no-zygote");
     }
 
     // Universal Linux Ozone platform selection: x11 | wayland | headless | auto

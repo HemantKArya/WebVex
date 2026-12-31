@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Synchronizes a single semver string across the entire WebVex repository.
-# Usage: ./scripts/bump-version.sh 0.0.1
+# Usage: ./scripts/bump-version.sh <major.minor.patch>
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NEW_VER="${1:-}"

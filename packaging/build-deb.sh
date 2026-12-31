@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${WEBVEX_VERSION:-0.0.2}"
+VERSION="${WEBVEX_VERSION:-0.0.3}"
 ARCH="amd64"
 DIST_DIR="${ROOT_DIR}/dist"
 STAGE="${DIST_DIR}/webvex_${VERSION}_${ARCH}"

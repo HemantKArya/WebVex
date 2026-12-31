@@ -168,7 +168,11 @@ public:
         return browser_;
     }
     bool is_ready() const { return ready_.load(std::memory_order_acquire); }
-    void mark_closing() { closing_.store(true, std::memory_order_release); }
+    void mark_closing() {
+        closing_.store(true, std::memory_order_release);
+        // The owning WvWebView is freed right after rt_webview_destroy(); never hand it to callbacks again.
+        owner_handle_.store(nullptr, std::memory_order_release);
+    }
     void add_init_script(const std::string& script);
     std::vector<std::string> init_scripts() const;
     void update_settings(const WvSettings& settings);
@@ -180,7 +184,7 @@ public:
     bool is_osr() const { return headless_osr_; }
 
 private:
-    WvWebView* owner_handle_;
+    std::atomic<WvWebView*> owner_handle_;
     WvCallbacks callbacks_;
     WvSettings settings_;
     bool headless_osr_;

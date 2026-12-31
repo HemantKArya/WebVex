@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   build-and-publish:
@@ -98,24 +99,23 @@ jobs:
 
       - name: Publish APT repository to GitHub Pages (gh-pages)
         env:
+          GH_TOKEN: ${{ github.token }}
           APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
           APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
         run: |
           VER="${{ steps.ver.outputs.version }}"
           TAG="${{ steps.ver.outputs.tag }}"
           PAGES_DIR="/tmp/gh-pages"
+          AUTH_REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           rm -rf "${PAGES_DIR}"
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-            git fetch origin gh-pages:refs/remotes/origin/gh-pages
-            git worktree add "${PAGES_DIR}" origin/gh-pages
-            git -C "${PAGES_DIR}" checkout -B gh-pages
+          if git ls-remote --exit-code --heads "${AUTH_REMOTE}" gh-pages >/dev/null 2>&1; then
+            git clone --branch gh-pages --single-branch "${AUTH_REMOTE}" "${PAGES_DIR}"
           else
             mkdir -p "${PAGES_DIR}"
             git -C "${PAGES_DIR}" init -b gh-pages
-            git -C "${PAGES_DIR}" remote add origin "$(git remote get-url origin)"
+            git -C "${PAGES_DIR}" remote add origin "${AUTH_REMOTE}"
           fi
-          GITHUB_REPOSITORY="${{ github.repository }}" \
-            APT_OUT_DIR="${PAGES_DIR}" \
+          APT_OUT_DIR="${PAGES_DIR}" \
             DEB_FILE="${PWD}/dist/webvex_${VER}_amd64.deb" \
             bash ./scripts/build-apt-repo.sh
           git -C "${PAGES_DIR}" config user.name "github-actions[bot]"
@@ -123,15 +123,14 @@ jobs:
           git -C "${PAGES_DIR}" add -A
           if ! git -C "${PAGES_DIR}" diff --cached --quiet; then
             git -C "${PAGES_DIR}" commit -m "Publish APT repository for ${TAG}"
-            if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
-              git -C "${PAGES_DIR}" push origin gh-pages
-            else
-              git -C "${PAGES_DIR}" push -u origin gh-pages
-            fi
+            git -C "${PAGES_DIR}" push origin gh-pages
           fi
-          if git worktree list | grep -q "${PAGES_DIR}"; then
-            git worktree remove --force "${PAGES_DIR}"
-          fi
+          # Best-effort: enable GitHub Pages from gh-pages if it is not configured yet.
+          curl -sS -o /dev/null -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
+            -d '{"source":{"branch":"gh-pages","path":"/"}}' || true
           rm -rf "${PAGES_DIR}"
 
   publish-crates:

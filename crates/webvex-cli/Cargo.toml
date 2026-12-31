@@ -10,5 +10,5 @@ name = "webvex"
 path = "src/main.rs"
 
 [dependencies]
-webvex = { version = "0.0.2", path = "../webvex" }
+webvex = { version = "0.0.3", path = "../webvex" }
 serde_json = { workspace = true }

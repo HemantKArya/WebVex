@@ -5,6 +5,6 @@ includedir=${prefix}/include
 
 Name: webvex
 Description: Shared Chromium webview runtime loader for Linux
-Version: 0.0.2
+Version: 0.0.3
 Libs: -L${libdir} -Wl,-rpath,${libdir} -lwebvex_loader -ldl -lpthread
 Cflags: -I${includedir}

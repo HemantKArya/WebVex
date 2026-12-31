@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 #define WEBVEX_ABI_VERSION 2u
-#define WEBVEX_VERSION_STRING "0.0.2"
+#define WEBVEX_VERSION_STRING "0.0.3"
 
 /* Opaque handles */
 typedef struct WvEnvironment WvEnvironment;

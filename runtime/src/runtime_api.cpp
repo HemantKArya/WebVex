@@ -189,6 +189,7 @@ struct WvEnvironment {
     wv::EnvConfig cfg;
     std::atomic<int> active_webviews{0};
     std::atomic<bool> quit_requested{false};
+    std::atomic<bool> in_run_loop{false};
     bool initialized = false;
 };
 
@@ -369,7 +370,9 @@ WvStatus rt_env_create(const WvEnvOptions* opts, WvEnvironment** out_env) {
 
 void rt_env_run(WvEnvironment* env) {
     if (!env || !env->initialized) return;
+    env->in_run_loop.store(true, std::memory_order_release);
     CefRunMessageLoop();
+    env->in_run_loop.store(false, std::memory_order_release);
 }
 
 void rt_env_poll(WvEnvironment* env) {
@@ -380,7 +383,11 @@ void rt_env_poll(WvEnvironment* env) {
 void rt_env_quit(WvEnvironment* env) {
     if (!env || !env->initialized) return;
     if (!env->quit_requested.exchange(true)) {
-        run_on_ui([]() { CefQuitMessageLoop(); });
+        // CefQuitMessageLoop() is only valid while CefRunMessageLoop() is active; it must not be
+        // called when the host drives the loop with CefDoMessageLoopWork().
+        if (env->in_run_loop.load(std::memory_order_acquire)) {
+            run_on_ui([]() { CefQuitMessageLoop(); });
+        }
     }
 }
 
@@ -388,6 +395,15 @@ void rt_env_destroy(WvEnvironment* env) {
     if (!env) return;
     if (env->initialized) {
         if (env->registry) env->registry->clear();
+        // Drain pending browser close and helper-process teardown before shutting CEF down.
+        for (int i = 0; i < 200 && env->active_webviews.load(std::memory_order_acquire) > 0; ++i) {
+            CefDoMessageLoopWork();
+            usleep(10 * 1000);
+        }
+        for (int i = 0; i < 15; ++i) {
+            CefDoMessageLoopWork();
+            usleep(10 * 1000);
+        }
         CefShutdown();
         close_x11_display();
         g_cef_initialized.store(false, std::memory_order_release);
@@ -927,7 +943,7 @@ WvStatus rt_webview_print_pdf(
             std::error_code ec;
             std::filesystem::create_directories(out_p.parent_path(), ec);
         }
-        CefPdfPrintSettings settings;
+        CefPdfPrintSettings settings{};
         settings.landscape = landscape ? 1 : 0;
         settings.print_background = print_background ? 1 : 0;
         b->GetHost()->PrintToPDF(path, settings, new PdfCallbackAdapter(cb, user_data));

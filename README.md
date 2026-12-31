@@ -5,8 +5,8 @@
 <h1 align="center">WebVex</h1>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img src="https://img.shields.io/badge/CI-passing-22c55e" alt="CI"></a>
-  <a href="../../releases/latest"><img src="https://img.shields.io/badge/release-v0.0.2-0ea5e9" alt="Latest Release"></a>
+  <a href="https://github.com/HemantKArya/WebVex/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HemantKArya/WebVex/ci.yml?label=CI" alt="CI"></a>
+  <a href="https://github.com/HemantKArya/WebVex/releases/latest"><img src="https://img.shields.io/github/v/release/HemantKArya/WebVex?label=release&color=0ea5e9" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/platform-linux--x86__64%20(X11%20%7C%20Wayland)-334155" alt="Platform: Linux x86_64 (X11 | Wayland)">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-334155" alt="License: MIT / Apache-2.0"></a>
 </p>
@@ -41,8 +41,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for process, threading, security, and upd
 | `loader/` (`cmake --build loader/build`) | `libwebvex_loader.a`, `libwebvex_loader.so`, `libwebvex_gtk.a` |
 | `runtime/` (`cmake --build runtime/build`) | `libwebvex_runtime.so`, `webvex-subprocess` |
 | Rust workspace (`cargo build --release`) | `target/release/webvex`, `libwebvex_sys.rlib`, `libwebvex.rlib`, `libtauri_webvex.rlib` |
-| Runtime install (`scripts/install-runtime.sh`) | `~/.local/share/webvex/runtime/0.0.2/` (`libwebvex_runtime.so`, `webvex-subprocess`, stripped `libcef.so`, Vulkan/SwiftShader libs, `icudtl.dat`, `*.pak`, `locales/`, `manifest.json`) + `current` symlink |
-| Debian package (`packaging/build-deb.sh`) | `dist/webvex_0.0.2_amd64.deb` (and optional `dist/webvex-runtime_0.0.2_amd64.deb` with `--with-runtime`) |
+| Runtime install (`scripts/install-runtime.sh`) | `~/.local/share/webvex/runtime/0.0.3/` (`libwebvex_runtime.so`, `webvex-subprocess`, stripped `libcef.so`, Vulkan/SwiftShader libs, `icudtl.dat`, `*.pak`, `locales/`, `manifest.json`) + `current` symlink |
+| Debian package (`packaging/build-deb.sh`) | `dist/webvex_0.0.3_amd64.deb` (and optional `dist/webvex-runtime_0.0.3_amd64.deb` with `--with-runtime`) |
 
 ## Quick Install
 

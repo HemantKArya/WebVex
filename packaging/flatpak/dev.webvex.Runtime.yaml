@@ -14,9 +14,9 @@ modules:
   - name: webvex-runtime
     buildsystem: simple
     build-commands:
-      - mkdir -p /app/runtime/0.0.2 /app/bin
-      - cp -a runtime-dist/* /app/runtime/0.0.2/
-      - ln -sfn /app/runtime/0.0.2 /app/runtime/current
+      - mkdir -p /app/runtime/0.0.3 /app/bin
+      - cp -a runtime-dist/* /app/runtime/0.0.3/
+      - ln -sfn /app/runtime/0.0.3 /app/runtime/current
       - install -Dm755 webvex /app/bin/webvex
     sources:
       - type: dir

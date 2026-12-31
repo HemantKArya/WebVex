@@ -149,7 +149,7 @@ const char* kPreloadBridgeJS = R"JS(
   }
 
   window.webvex = {
-    version: '0.0.2',
+    version: '0.0.3',
     engine: 'Chromium/WebVex',
     abiVersion: 2,
     postMessage(msg) { rawPost(msg); },

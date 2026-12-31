@@ -5,7 +5,7 @@ set -euo pipefail
 # - Inside a local repo checkout: installs locally built CLI and runtime.
 # - Via curl | bash: downloads the matching GitHub Release, verifies SHA-256, and installs atomically.
 
-DEFAULT_REPO="__WEBVEX_DEFAULT_REPO__"
+DEFAULT_REPO="HemantKArya/WebVex"
 VERSION="${WEBVEX_VERSION:-latest}"
 BIN_DIR="${HOME}/.local/bin"
 RT_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/webvex/runtime"

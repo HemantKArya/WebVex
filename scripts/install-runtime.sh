@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${WEBVEX_VERSION:-0.0.2}"
+VERSION="${WEBVEX_VERSION:-0.0.3}"
 INSTALL_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/webvex/runtime"
 TARGET_DIR="${INSTALL_BASE}/${VERSION}"
 CURRENT_LINK="${INSTALL_BASE}/current"

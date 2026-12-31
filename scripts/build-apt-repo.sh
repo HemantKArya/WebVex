@@ -5,7 +5,7 @@ set -euo pipefail
 # Inputs (env):
 #   APT_OUT_DIR          Target output directory (e.g. /tmp/gh-pages)
 #   DEB_FILE             Path to webvex_<version>_amd64.deb
-#   GITHUB_REPOSITORY    Optional <owner>/<repo> slug (auto-set in GitHub Actions)
+#   GITHUB_REPOSITORY    Optional owner/repo slug (auto-set in GitHub Actions)
 #   WEBVEX_PAGES_URL     Optional override for published GitHub Pages base URL
 #   APT_GPG_PRIVATE_KEY  Optional ASCII-armored GPG private key for signing InRelease/Release.gpg
 #   APT_GPG_PASSPHRASE   Optional passphrase for APT_GPG_PRIVATE_KEY
@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APT_OUT_DIR="${APT_OUT_DIR:?APT_OUT_DIR is required}"
 DEB_FILE="${DEB_FILE:?DEB_FILE is required}"
-REPO_SLUG="${GITHUB_REPOSITORY:-}"
+REPO_SLUG="${GITHUB_REPOSITORY:-HemantKArya/WebVex}"
 PAGES_URL="${WEBVEX_PAGES_URL:-}"
 ARCH="amd64"
 
@@ -82,30 +82,31 @@ if [ -n "${APT_GPG_PRIVATE_KEY:-}" ]; then
     chmod 700 "${GNUPG_TMP}"
     trap 'rm -rf "${GNUPG_TMP}"' EXIT
 
-    printf '%s\n' "${APT_GPG_PRIVATE_KEY}" | GNUPGHOME="${GNUPG_TMP}" gpg --batch --import
-    KEY_FPR="$(GNUPGHOME="${GNUPG_TMP}" gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/ {print $10; exit}')"
-    if [ -z "${KEY_FPR}" ]; then
-        echo "Error: failed to locate imported GPG secret key fingerprint." >&2
-        exit 1
+    export GNUPGHOME="${GNUPG_TMP}"
+    PASS_ARGS=()
+    if [ -n "${APT_GPG_PASSPHRASE:-}" ]; then
+        PASS_ARGS=(--passphrase "${APT_GPG_PASSPHRASE}")
     fi
 
-    GNUPGHOME="${GNUPG_TMP}" gpg --batch --yes --armor --export "${KEY_FPR}" > "${APT_OUT_DIR}/webvex.asc"
-    GNUPGHOME="${GNUPG_TMP}" gpg --batch --yes --export "${KEY_FPR}" > "${APT_OUT_DIR}/webvex.gpg"
+    KEY_FPR=""
+    if printf '%s\n' "${APT_GPG_PRIVATE_KEY}" | tr -d '\r' | gpg --batch --yes --pinentry-mode loopback "${PASS_ARGS[@]}" --import >/dev/null 2>&1; then
+        KEY_FPR="$(gpg --batch --with-colons --list-secret-keys 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
+    fi
 
-    GNUPGHOME="${GNUPG_TMP}" gpg --batch --yes --pinentry-mode loopback \
-        --passphrase "${APT_GPG_PASSPHRASE:-}" \
-        --digest-algo SHA256 \
-        --local-user "${KEY_FPR}" \
-        --clearsign -o "${DIST_DIR}/InRelease" "${DIST_DIR}/Release"
-
-    GNUPGHOME="${GNUPG_TMP}" gpg --batch --yes --pinentry-mode loopback \
-        --passphrase "${APT_GPG_PASSPHRASE:-}" \
-        --digest-algo SHA256 \
-        --local-user "${KEY_FPR}" \
-        -abs -o "${DIST_DIR}/Release.gpg" "${DIST_DIR}/Release"
-
-    SIGNED="true"
-    echo "Signed APT metadata with GPG key ${KEY_FPR}."
+    if [ -n "${KEY_FPR}" ] \
+        && gpg --batch --yes --pinentry-mode loopback "${PASS_ARGS[@]}" --digest-algo SHA256 --local-user "${KEY_FPR}" \
+            --clearsign -o "${DIST_DIR}/InRelease" "${DIST_DIR}/Release" 2>/dev/null \
+        && gpg --batch --yes --pinentry-mode loopback "${PASS_ARGS[@]}" --digest-algo SHA256 --local-user "${KEY_FPR}" \
+            -abs -o "${DIST_DIR}/Release.gpg" "${DIST_DIR}/Release" 2>/dev/null; then
+        gpg --batch --yes --armor --export "${KEY_FPR}" > "${APT_OUT_DIR}/webvex.asc"
+        gpg --batch --yes --export "${KEY_FPR}" > "${APT_OUT_DIR}/webvex.gpg"
+        SIGNED="true"
+        echo "Signed APT metadata with GPG key ${KEY_FPR}."
+    else
+        echo "::warning::APT_GPG_PRIVATE_KEY could not be imported or used for signing (check the key and APT_GPG_PASSPHRASE); publishing an unsigned APT index instead."
+        rm -f "${DIST_DIR}/InRelease" "${DIST_DIR}/Release.gpg" "${APT_OUT_DIR}/webvex.asc" "${APT_OUT_DIR}/webvex.gpg"
+    fi
+    unset GNUPGHOME
 else
     rm -f "${DIST_DIR}/InRelease" "${DIST_DIR}/Release.gpg" "${APT_OUT_DIR}/webvex.asc" "${APT_OUT_DIR}/webvex.gpg"
     echo "APT_GPG_PRIVATE_KEY not set; generated unsigned APT repository (test mode)."
